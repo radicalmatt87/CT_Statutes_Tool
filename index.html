@@ -25,14 +25,56 @@
   <div class="card">
     <div class="spin"></div>
     <h1>CT Statutes Field Reference</h1>
-    <p id="status">Preparing all 29,710 Connecticut statutes &amp; 1,782 infraction fines for offline use&hellip;</p>
+    <p id="status">Downloading &amp; saving all 29,710 statutes to your iPhone for offline use&hellip;</p>
   </div>
   <script>
     (async function bootRepoIosApp() {
-      const CACHE_NAME = "ct-statutes-ghp-cache-v1";
+      const CACHE_NAME = "ct-statutes-ghp-cache-v2";
+      const IDB_OFFLINE_DB = "ct_ghp_offline_html_v2";
+      const baseScope = new URL("./", location.href).href;
+      const fullAppKey = new URL("./full-app.html", baseScope).href;
+
       if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js").catch(function() {});
+        try { await navigator.serviceWorker.register("./sw.js"); } catch (e) {}
       }
+      if (navigator.storage && navigator.storage.persist) {
+        try { navigator.storage.persist(); } catch (e) {}
+      }
+
+      function saveHtmlToIdb(htmlStr) {
+        return new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(IDB_OFFLINE_DB, 1);
+            req.onupgradeneeded = (ev) => ev.target.result.createObjectStore("bundle");
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction("bundle", "readwrite");
+              tx.objectStore("bundle").put(htmlStr, "app_html");
+              tx.oncomplete = () => { db.close(); resolve(true); };
+              tx.onerror = () => { db.close(); resolve(false); };
+            };
+            req.onerror = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+
+      function readHtmlFromIdb() {
+        return new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(IDB_OFFLINE_DB, 1);
+            req.onupgradeneeded = (ev) => ev.target.result.createObjectStore("bundle");
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction("bundle", "readonly");
+              const g = tx.objectStore("bundle").get("app_html");
+              g.onsuccess = () => { db.close(); resolve(g.result || ""); };
+              g.onerror = () => { db.close(); resolve(""); };
+            };
+            req.onerror = () => resolve("");
+          } catch (e) { resolve(""); }
+        });
+      }
+
       function extractHtml(buf) {
         const bytes = new Uint8Array(buf);
         const view = new DataView(buf);
@@ -59,16 +101,19 @@
         }
         throw new Error("assets/index.html not found in APK");
       }
+
       try {
         let html = "";
         if ("caches" in window) {
           const c = await caches.open(CACHE_NAME);
-          const hit = await c.match("./index.html");
+          const hit = await c.match(fullAppKey, { ignoreSearch: true });
           if (hit) html = await hit.text();
         }
         if (!html) {
+          html = await readHtmlFromIdb();
+        }
+        if (!html) {
           let apkUrl = "./CT_Statutes_Tool_v17.apk";
-          let apkSha = "fallback-v17";
           try {
             const api = await fetch("https://api.github.com/repos/radicalmatt87/CT_Statutes_Tool/contents", { cache: "no-store" });
             if (api.ok) {
@@ -76,26 +121,27 @@
               if (items.length) {
                 items.sort((a, b) => ((parseInt((b.name.match(/v(\d+)/i) || [0,0])[1], 10) || 0) - (parseInt((a.name.match(/v(\d+)/i) || [0,0])[1], 10) || 0)));
                 apkUrl = "./" + items[0].name;
-                apkSha = items[0].sha || items[0].name;
               }
             }
           } catch (e) {}
           const r = await fetch(apkUrl);
           if (!r.ok) throw new Error("HTTP " + r.status);
-          html = extractHtml(await r.arrayBuffer()).replace('[data-action="trigger-import-json"] { display: none !important; }', "");
+          html = extractHtml(await r.arrayBuffer())
+            .replace('[data-action="trigger-import-json"] { display: none !important; }', "")
+            .replace(/<link rel="manifest"[^>]*\/>/, '<link rel="manifest" href="./manifest.json" />');
+
           if ("caches" in window) {
             const c = await caches.open(CACHE_NAME);
             const headers = { "Content-Type": "text/html; charset=utf-8" };
-            await c.put("./", new Response(html, { status: 200, headers }));
-            await c.put("./index.html", new Response(html, { status: 200, headers }));
-            await c.put("./__apk_sha__", new Response(apkSha, { status: 200 }));
+            await c.put(fullAppKey, new Response(html, { status: 200, headers }));
           }
+          await saveHtmlToIdb(html);
         }
         document.open();
         document.write(html);
         document.close();
       } catch (err) {
-        document.getElementById("status").textContent = "Connect online once to initialize offline database (" + (err && err.message ? err.message : err) + ").";
+        document.getElementById("status").textContent = "Open the Home Screen app once while connected to Wi-Fi or cellular so it can save the offline database (" + (err && err.message ? err.message : err) + ").";
       }
     })();
   </script>
