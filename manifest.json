@@ -1,7 +1,7 @@
 {
   "name": "CT Statutes Field Reference",
   "short_name": "CT Statutes",
-  "description": "Offline Connecticut General Statutes (Titles 1\u201355), Infractions & Criminal Court Dates (Revision 20)",
+  "description": "Offline Connecticut General Statutes (Titles 1\u201355), Infractions & Criminal Court Dates (Revision 21)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

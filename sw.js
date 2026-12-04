@@ -1,4 +1,4 @@
-const CACHE_NAME = "ct-statutes-webapp-rev20";
+const CACHE_NAME = "ct-statutes-webapp-rev21";
 const APP_ASSETS = [
   "./",
   "./index.html",

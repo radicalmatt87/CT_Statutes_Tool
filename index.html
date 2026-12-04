@@ -2510,7 +2510,7 @@ min-height: 36px;
 
   <main class="container">
     <div class="no-js-banner">
-      <strong>iPhone Quick Look Preview Detected:</strong> Apple's file preview hides interactive search. To install the full-screen iPhone Home Screen app from a single file, open <strong>CT_Statutes_iPhone_App_v20.mobileconfig</strong> in the iPhone <strong>Files</strong> or <strong>Mail</strong> app, then go to <strong>Settings &rarr; Profile Downloaded &rarr; Install</strong> (or open this HTML file in <strong>Safari</strong>).
+      <strong>iPhone Quick Look Preview Detected:</strong> Apple's file preview hides interactive search. To install the full-screen iPhone Home Screen app from a single file, open <strong>CT_Statutes_iPhone_App_v21.mobileconfig</strong> in the iPhone <strong>Files</strong> or <strong>Mail</strong> app, then go to <strong>Settings &rarr; Profile Downloaded &rarr; Install</strong> (or open this HTML file in <strong>Safari</strong>).
     </div>
     <!-- TAB 1: STATUTES & ELEMENTS -->
     <section id="view-search">
@@ -2671,7 +2671,7 @@ min-height: 36px;
       </button>
     </div>
     <div class="bottom-nav-rev-row" aria-label="App revision and date">
-      <span id="bottom-app-revision-stamp" class="bottom-rev-stamp">Revision 20 • Dec 4, 2026</span>
+      <span id="bottom-app-revision-stamp" class="bottom-rev-stamp">Revision 21 • Dec 4, 2026</span>
     </div>
   </nav>
 
@@ -2813,17 +2813,10 @@ min-height: 36px;
   <div id="court-date-modal" class="sheet-backdrop hidden">
     <div class="sheet-card">
       <div class="sheet-handle"></div>
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-        <div>
-          <span class="offline-pill">CGS § 1-4 Legal Holidays &amp; Weekend Rule</span>
-          <h3 style="margin:8px 0 0; font-size:17px;">Criminal Court Date Calculator</h3>
-        </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:17px;">Criminal Court Date Calculator</h3>
         <button type="button" data-action="close-court-date-modal" class="mini-btn">Close</button>
       </div>
-
-      <p style="font-size:12px; color:var(--text-muted); margin:7px 0 10px; line-height:1.4;">
-        Counts <strong>14 calendar days</strong> from the day of arrest (including weekends). Because no court dates are set on Saturdays, Sundays, or <strong>Conn. Gen. Stat. § 1-4</strong> legal holidays (Sunday holidays observed Monday; Saturday holidays observed Friday), if Day 14 falls on a weekend or holiday, the court date moves back to the <strong>immediately prior open court day</strong>.
-      </p>
 
       <div class="elements-card" style="margin-bottom:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -2838,18 +2831,14 @@ min-height: 36px;
 
         <div class="court-result-hero">
           <div class="court-hero-box">
-            <div class="meta-label" style="font-weight:700;">Standard Criminal Court Date (14 Days)</div>
+            <div class="meta-label" style="font-weight:700;">Standard Criminal Court Date</div>
             <div id="modal-court-date-primary" class="court-hero-date">&mdash;</div>
-            <div id="modal-court-date-breakdown" style="font-size:11px; color:var(--text-secondary); margin-top:4px; line-height:1.35;"></div>
           </div>
           <div class="court-hero-box secondary">
             <div class="meta-label" style="font-weight:700;">Next Court Session (DV / In-Custody &bull; § 54-1g)</div>
             <div id="modal-court-date-next" class="court-hero-date">&mdash;</div>
-            <div id="modal-court-next-note" style="font-size:10.5px; color:var(--text-muted); margin-top:4px; line-height:1.3;">1st court day excluding weekends &amp; § 1-4 holidays</div>
           </div>
         </div>
-
-        <div id="modal-skipped-holidays-box" style="margin-top:9px; font-size:11.5px; color:var(--text-secondary);"></div>
       </div>
 
       <!-- Full CGS § 1-4 Designated Legal Holidays Schedule for Selected Year -->
@@ -6799,12 +6788,12 @@ min-height: 36px;
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = importedExternalPack.length > 0 ? "CT_Statutes_Full_CGS_Offline.html" : "CT_Statutes_Pocket_App_v20.html";
+        a.download = importedExternalPack.length > 0 ? "CT_Statutes_Full_CGS_Offline.html" : "CT_Statutes_Pocket_App_v21.html";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast("Saving CT_Statutes_Pocket_App_v20.html to your device");
+        showToast("Saving CT_Statutes_Pocket_App_v21.html to your device");
       } catch (e) {
         showToast("Use your browser Download or Share menu to save this file");
       }
@@ -8931,34 +8920,10 @@ min-height: 36px;
       }
 
       const modalPrimary = document.getElementById("modal-court-date-primary");
-      const modalBreak = document.getElementById("modal-court-date-breakdown");
       const modalNext = document.getElementById("modal-court-date-next");
-      const skippedBox = document.getElementById("modal-skipped-holidays-box");
 
       if (modalPrimary) modalPrimary.textContent = info.courtDateLabel;
-      if (modalBreak) {
-        if (!info.wasShifted) {
-          modalBreak.innerHTML = `<strong>14 calendar days</strong> from <strong>${escapeHtml(formatCourtDateReadable(info.arrestDate, true))}</strong> (lands on an open weekday—not a weekend or CGS § 1-4 holiday).`;
-        } else {
-          modalBreak.innerHTML = `14th day (<strong>${escapeHtml(info.rawDay14Label)}</strong>) falls on a closed day &rarr; moved back to prior open court day (<strong>${info.totalCalendarDays} calendar days</strong> from arrest).`;
-        }
-      }
       if (modalNext) modalNext.textContent = info.nextCourtDayLabel;
-
-      if (skippedBox) {
-        if (info.wasShifted) {
-          const parts = [];
-          for (const h of info.excludedHolidays) {
-            parts.push(`${escapeHtml(h.name)} (${escapeHtml(formatCourtDateReadable(h.observedDate, true))}${h.weekendRuleNote ? ` &bull; ${escapeHtml(h.weekendRuleNote)}` : ""})`);
-          }
-          if (info.bumpedWeekendDays > 0) {
-            parts.push(`${info.bumpedWeekendDays} weekend day${info.bumpedWeekendDays > 1 ? "s" : ""}`);
-          }
-          skippedBox.innerHTML = `<div style="padding:7px 9px; border-radius:8px; background:rgba(245,158,11,0.13); border:1px solid rgba(251,191,36,0.42);"><strong>Moved to Prior Open Court Day:</strong> No court dates are set on ${parts.join(" or ")}; set to the prior court day <strong>${escapeHtml(info.courtDateLabel)}</strong>.</div>`;
-        } else {
-          skippedBox.innerHTML = `<span style="color:var(--text-muted);">No court dates are set on weekends or CGS § 1-4 holidays. <strong>${escapeHtml(info.courtDateLabel)}</strong> is an open Superior Court day.</span>`;
-        }
-      }
 
       // Render full year CGS § 1-4 holiday schedule
       const yr = info.rawDay14.getFullYear();
@@ -8975,7 +8940,7 @@ min-height: 36px;
           return `
             <div class="holiday-row-item ${inWin ? "in-window" : ""}">
               <div style="min-width:0;">
-                <div style="font-weight:700; color:var(--text);">${escapeHtml(h.name)}${inWin ? ` <span style="color:#fbbf24; font-size:10px;">(Moved to Prior Court Day)</span>` : ""}</div>
+                <div style="font-weight:700; color:var(--text);">${escapeHtml(h.name)}</div>
                 <div style="font-size:10.5px; color:var(--text-muted);">${escapeHtml(h.ruleDesc)}${h.weekendRuleNote ? ` &bull; <strong>${escapeHtml(h.weekendRuleNote)}</strong>` : ""}</div>
               </div>
               <span style="font-weight:700; white-space:nowrap; color:var(--text-secondary);">${escapeHtml(formatCourtDateReadable(h.observedDate, false))}</span>
@@ -8988,7 +8953,7 @@ min-height: 36px;
     // -------------------------------------------------------------------------
     // 6B. 3-SOURCE LIVE & BACKGROUND UPDATER (CGA REVISION + CGA SUPPLEMENT + JUDICIAL INFRACTIONS)
     // -------------------------------------------------------------------------
-    const APP_REV_NUMBER = 20;
+    const APP_REV_NUMBER = 21;
     const APP_REV_DATE = "Dec 4, 2026";
     const EMBEDDED_BASELINE_LABEL = "Oct 1, 2026";
     const EMBEDDED_CORPUS_DATE = "2026-09-21";
@@ -10035,7 +10000,7 @@ min-height: 36px;
           '      <key>PayloadDisplayName</key>',
           '      <string>CT Statutes Web App</string>',
           '      <key>PayloadIdentifier</key>',
-          '      <string>com.ctstatutes.ios.webclip.v20</string>',
+          '      <string>com.ctstatutes.ios.webclip.v21</string>',
           '      <key>PayloadOrganization</key>',
           '      <string>CT Statutes Field Reference</string>',
           '      <key>PayloadType</key>',
@@ -10055,7 +10020,7 @@ min-height: 36px;
           '  <key>PayloadDisplayName</key>',
           '  <string>CT Statutes — iPhone Offline App</string>',
           '  <key>PayloadIdentifier</key>',
-          '  <string>com.ctstatutes.ios.profile.v20</string>',
+          '  <string>com.ctstatutes.ios.profile.v21</string>',
           '  <key>PayloadOrganization</key>',
           '  <string>CT Statutes Field Reference</string>',
           '  <key>PayloadRemovalDisallowed</key>',
@@ -10074,14 +10039,14 @@ min-height: 36px;
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "CT_Statutes_iPhone_App_v20.mobileconfig";
+        a.download = "CT_Statutes_iPhone_App_v21.mobileconfig";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 2500);
         showToast("Profile ready — open Settings → Profile Downloaded → Install");
       } catch (err) {
-        showToast("Use CT_Statutes_iPhone_App_v20.mobileconfig to install on iPhone");
+        showToast("Use CT_Statutes_iPhone_App_v21.mobileconfig to install on iPhone");
       }
     }
 
