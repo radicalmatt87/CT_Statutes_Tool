@@ -3,6 +3,10 @@ name: Build Google Play (.aab) & Apple App Store (.ipa) — No Mac Needed
 on:
   workflow_dispatch:
     inputs:
+      build_ios:
+        description: "Also build iOS .ipa? (Set to 'true' in Phase 3 after adding Apple secrets)"
+        required: false
+        default: "false"
       upload_to_app_store_connect:
         description: "Automatically upload signed .ipa to App Store Connect?"
         required: false
@@ -21,13 +25,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK (API 36)
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android 16 (API 36) Platform & Licenses
+      - name: Accept Android SDK Licenses
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
@@ -37,9 +39,9 @@ jobs:
       - name: Build Signed Release Android App Bundle (.aab)
         working-directory: 2_Android_Google_Play_Project
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'ctstatutes2026' }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'ctkey' }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || 'ctstatutes2026' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle bundleRelease --no-daemon
 
       - name: Upload Signed Google Play .aab Artifact
@@ -51,7 +53,7 @@ jobs:
   build-ios-ipa:
     name: "Apple iOS App Store Binary (.ipa on GitHub Cloud Mac)"
     runs-on: macos-latest
-    if: ${{ secrets.ASC_KEY_ID != '' }}
+    if: ${{ github.event.inputs.build_ios == 'true' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,8 +64,19 @@ jobs:
           brew list fastlane || brew install fastlane
           xcodegen generate
 
-      - name: Optional — Import Reusable .p12 Cert (Only if APPLE_DIST_CERT_P12_BASE64 is set)
-        if: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 != '' }}
+      - name: Check Optional Reusable .p12 Secret
+        id: check_p12
+        env:
+          P12_B64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+        run: |
+          if [ -n "$P12_B64" ]; then
+            echo "has_p12=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_p12=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Optional — Import Reusable .p12 Cert
+        if: ${{ steps.check_p12.outputs.has_p12 == 'true' }}
         uses: apple-actions/import-codesign-certs@v3
         with:
           p12-file-base64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
