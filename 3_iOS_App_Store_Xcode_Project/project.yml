@@ -1,0 +1,24 @@
+name: CTStatutes
+options:
+  bundleIdPrefix: com.ctstatutes
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  CTStatutes:
+    type: application
+    platform: iOS
+    sources:
+      - path: CTStatutes
+        excludes:
+          - WebApp/**
+      - path: CTStatutes/WebApp
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ctstatutes.pocketguide
+        MARKETING_VERSION: "27.0.0"
+        CURRENT_PROJECT_VERSION: "27"
+        INFOPLIST_FILE: CTStatutes/Info.plist
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
